@@ -1,0 +1,278 @@
+{
+  "info": {
+    "name": "MicroserviceSongControllerV5 - CRUD",
+    "description": "Coleccion de pruebas CRUD para la Web API de canciones (TBL_SONG).\n\nUso:\n1. Importar este archivo en Postman (File > Import).\n2. Arrancar el micro: dotnet run  (escucha en http://localhost:5257).\n3. Ejecutar la coleccion con el Collection Runner (boton Run). El orden es: GET all -> POST -> GET by id -> PUT -> GET by id -> DELETE -> GET by id -> casos 404 -> validacion 400.\n\nVariables de coleccion:\n- baseUrl = http://localhost:5257  (perfil https: https://localhost:7144)\n- id      = 1 (se sobrescribe automaticamente con el idSong creado en el POST)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5257" },
+    { "key": "id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. GET all songs",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Devuelve un array JSON', () => pm.expect(pm.response.json()).to.be.an('array'));",
+              "const songs = pm.response.json();",
+              "console.log('Canciones en la tabla:', songs.length);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/Songs"
+      }
+    },
+    {
+      "name": "2. POST create song",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('Devuelve idSong generado por IDENTITY', () => pm.expect(body.idSong).to.be.a('number').and.greaterThan(0));",
+              "pm.test('Nombre guardado correctamente', () => pm.expect(body.songName).to.eql('Bohemian Rhapsody'));",
+              "pm.test('Plays guardado correctamente', () => pm.expect(body.plays).to.eql(0));",
+              "pm.collectionVariables.set('id', body.idSong);",
+              "console.log('idSong creado:', body.idSong);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Songs",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"songName\": \"Bohemian Rhapsody\",\n  \"songPath\": \"/music/queen/bohemian_rhapsody.mp3\",\n  \"plays\": 0\n}"
+        }
+      }
+    },
+    {
+      "name": "3. GET song by id (creado)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('ID coincide con el creado', () => pm.expect(String(body.idSong)).to.eql(pm.collectionVariables.get('id')));",
+              "pm.test('Nombre correcto', () => pm.expect(body.songName).to.eql('Bohemian Rhapsody'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/Songs/{{id}}"
+      }
+    },
+    {
+      "name": "4. PUT update song",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Songs/{{id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"songName\": \"Bohemian Rhapsody (Remastered)\",\n  \"songPath\": \"/music/queen/bohemian_rhapsody_remastered.mp3\",\n  \"plays\": 5\n}"
+        }
+      }
+    },
+    {
+      "name": "5. GET song by id (tras update)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Nombre actualizado', () => pm.expect(body.songName).to.eql('Bohemian Rhapsody (Remastered)'));",
+              "pm.test('Ruta actualizada', () => pm.expect(body.songPath).to.eql('/music/queen/bohemian_rhapsody_remastered.mp3'));",
+              "pm.test('Plays actualizado a 5', () => pm.expect(body.plays).to.eql(5));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/Songs/{{id}}"
+      }
+    },
+    {
+      "name": "6. DELETE song",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/Songs/{{id}}"
+      }
+    },
+    {
+      "name": "7. GET song by id (tras delete)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/Songs/{{id}}"
+      }
+    },
+    {
+      "name": "8. GET id inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/Songs/999999"
+      }
+    },
+    {
+      "name": "9. PUT id inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Songs/999999",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"songName\": \"No existe\",\n  \"songPath\": \"/no/existe.mp3\",\n  \"plays\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "10. DELETE id inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/Songs/999999"
+      }
+    },
+    {
+      "name": "11. POST body invalido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('Reporta errores de SongName y SongPath', () => {",
+              "  const keys = Object.keys(body.errors || {});",
+              "  pm.expect(keys.join(',')).to.include('SongName');",
+              "  pm.expect(keys.join(',')).to.include('SongPath');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Songs",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"songName\": \"\",\n  \"songPath\": \"\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12. POST nombre > 50 chars -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('Error de longitud en SongName', () => pm.expect(Object.keys(body.errors || {}).join(',')).to.include('SongName'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Songs",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"songName\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"songPath\": \"/music/ok.mp3\",\n  \"plays\": 0\n}"
+        }
+      }
+    }
+  ]
+}
